@@ -1,0 +1,94 @@
+name: Podcast
+on:
+  push:
+    branches: [main]
+    paths: ["episodes/**", ".github/workflows/podcast.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install edge-tts piper-tts
+      - run: |
+          python - <<'EOF'
+          import asyncio, datetime as dt, email.utils, glob, hashlib, os, re, subprocess, sys, urllib.request
+          from xml.sax.saxutils import escape
+
+          owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
+          BASE = f"https://{owner.lower()}.github.io/{repo}"
+          VOICE = "en-US-AndrewNeural"
+          BACKUP = "en_US-ryan-high"
+          os.makedirs("site/episodes", exist_ok=True)
+
+          def clean(md):
+              md = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", md)
+              md = re.sub(r"https?://\S+", "", md)
+              return re.sub(r"[#*_`>]+", "", md).strip()
+
+          def speak(text, out):
+              for attempt in range(3):
+                  try:
+                      import edge_tts
+                      asyncio.run(edge_tts.Communicate(text, VOICE).save(out))
+                      if os.path.getsize(out) > 1000:
+                          return
+                  except Exception as e:
+                      print("Main voice failed:", e)
+              print("Using backup Piper voice")
+              run = lambda *a, **k: subprocess.run(a, check=True, **k)
+              run(sys.executable, "-m", "piper.download_voices", BACKUP)
+              run(sys.executable, "-m", "piper", "-m", BACKUP, "-f", "backup.wav",
+                  input=" ".join(text.split()), text=True)
+              run("ffmpeg", "-y", "-i", "backup.wav", "-b:a", "64k", out)
+
+          items = []
+          files = sorted(glob.glob("episodes/????-??-??.md"), reverse=True)[:14]
+          for path in files:
+              date = os.path.basename(path)[:-3]
+              raw = open(path, encoding="utf-8").read().strip()
+              first, _, body = raw.partition("\n")
+              title = clean(first) or "Morning Brief"
+              if date not in title:
+                  title = f"{title} ({date})"
+              name = f"{date}-{hashlib.sha1(raw.encode()).hexdigest()[:8]}.mp3"
+              out = f"site/episodes/{name}"
+              try:
+                  urllib.request.urlretrieve(f"{BASE}/episodes/{name}", out)
+              except Exception:
+                  speak(clean(body or first), out)
+              day = dt.datetime.fromisoformat(date).replace(hour=4, tzinfo=dt.timezone.utc)
+              when = min(day, dt.datetime.now(dt.timezone.utc))
+              items.append(
+                  f"<item><title>{escape(title)}</title><guid isPermaLink=\"false\">{date}</guid>"
+                  f"<pubDate>{email.utils.format_datetime(when)}</pubDate>"
+                  f"<enclosure url=\"{BASE}/episodes/{name}\" length=\"{os.path.getsize(out)}\" type=\"audio/mpeg\"/></item>")
+
+          feed = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+              '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>'
+              f'<title>Morning Brief</title><link>{BASE}</link><description>Daily briefing</description>'
+              '<language>en-us</language><itunes:block>Yes</itunes:block><itunes:explicit>false</itunes:explicit>'
+              + "".join(items) + '</channel></rss>')
+          open("site/feed.xml", "w", encoding="utf-8").write(feed)
+          print(f"Feed: {BASE}/feed.xml with {len(items)} episodes")
+          EOF
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
