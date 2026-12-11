@@ -58,24 +58,26 @@ jobs:
               run("ffmpeg", "-y", "-i", "backup.wav", "-b:a", "64k", out)
 
           items = []
-          files = sorted(glob.glob("episodes/????-??-??.md"), reverse=True)[:14]
+          files = sorted(glob.glob("episodes/????-??-??*.md"), reverse=True)[:28]
           for path in files:
-              date = os.path.basename(path)[:-3]
+              stem = os.path.basename(path)[:-3]
+              date = stem[:10]
               raw = open(path, encoding="utf-8").read().strip()
               first, _, body = raw.partition("\n")
               title = clean(first) or "Morning Brief"
               if date not in title:
                   title = f"{title} ({date})"
-              name = f"{date}-{hashlib.sha1(raw.encode()).hexdigest()[:8]}.mp3"
+              name = f"{stem}-{hashlib.sha1(raw.encode()).hexdigest()[:8]}.mp3"
               out = f"site/episodes/{name}"
               try:
                   urllib.request.urlretrieve(f"{BASE}/episodes/{name}", out)
               except Exception:
                   speak(clean(body or first), out)
-              day = dt.datetime.fromisoformat(date).replace(hour=4, tzinfo=dt.timezone.utc)
+              hour = 4 if stem == date else 3
+              day = dt.datetime.fromisoformat(date).replace(hour=hour, tzinfo=dt.timezone.utc)
               when = min(day, dt.datetime.now(dt.timezone.utc))
               items.append(
-                  f"<item><title>{escape(title)}</title><guid isPermaLink=\"false\">{date}</guid>"
+                  f"<item><title>{escape(title)}</title><guid isPermaLink=\"false\">{stem}</guid>"
                   f"<pubDate>{email.utils.format_datetime(when)}</pubDate>"
                   f"<enclosure url=\"{BASE}/episodes/{name}\" length=\"{os.path.getsize(out)}\" type=\"audio/mpeg\"/></item>")
 
