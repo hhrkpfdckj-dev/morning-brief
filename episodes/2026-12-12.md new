@@ -1,99 +1,59 @@
-name: Podcast
-on:
-  push:
-    branches: [main]
-    paths: ["episodes/**", ".github/workflows/podcast.yml"]
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install edge-tts piper-tts
-      - run: |
-          python - <<'EOF'
-          import asyncio, datetime as dt, email.utils, glob, hashlib, os, re, subprocess, sys, urllib.request
-          from xml.sax.saxutils import escape
+Gadol: Rav Dov Landau
 
-          owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
-          BASE = f"https://{owner.lower()}.github.io/{repo}"
-          VOICE = "en-US-AndrewNeural"
-          BACKUP = "en_US-ryan-high"
-          os.makedirs("site/episodes", exist_ok=True)
+      Today's Guh-dol: Rav Dov Landau, Rosh Yeshiva of Slabodka in Bnei Brak. We're starting a new track. Our other series moves forward from the Rishonim. This one starts today and works backward.
 
-          def clean(md):
-              md = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", md)
-              md = re.sub(r"https?://\S+", "", md)
-              return re.sub(r"[#*_`>]+", "", md).strip()
+Why him? Rav Landau is 96, and he is one of the two leading voices of the Litvish, or Lithuanian-style, yeshiva world in Israel. If you've seen a headline about the draft or the Haredi parties, his name was probably in it. But the politics came very late. First came about seventy years of learning.
 
-          def speak(text, out):
-              for attempt in range(3):
-                  try:
-                      import edge_tts
-                      asyncio.run(edge_tts.Communicate(text, VOICE).save(out))
-                      if os.path.getsize(out) > 1000:
-                          return
-                  except Exception as e:
-                      print("Main voice failed:", e)
-              print("Using backup Piper voice")
-              run = lambda *a, **k: subprocess.run(a, check=True, **k)
-              run(sys.executable, "-m", "piper.download_voices", BACKUP)
-              run(sys.executable, "-m", "piper", "-m", BACKUP, "-f", "backup.wav",
-                  input=" ".join(text.split()), text=True)
-              run("ffmpeg", "-y", "-i", "backup.wav", "-b:a", "64k", out)
+Part one: Poland to Rechovot.
 
-          items = []
-          files = sorted(glob.glob("episodes/????-??-??*.md"), reverse=True)[:28]
-          for path in files:
-              stem = os.path.basename(path)[:-3]
-              date = stem[:10]
-              raw = open(path, encoding="utf-8").read().strip()
-              first, _, body = raw.partition("\n")
-              title = clean(first) or "Morning Brief"
-              if date not in title:
-                  title = f"{title} ({date})"
-              name = f"{stem}-{hashlib.sha1(raw.encode()).hexdigest()[:8]}.mp3"
-              out = f"site/episodes/{name}"
-              try:
-                  urllib.request.urlretrieve(f"{BASE}/episodes/{name}", out)
-              except Exception:
-                  speak(clean(body or first), out)
-              hour = 4 if stem == date else 3
-              day = dt.datetime.fromisoformat(date).replace(hour=hour, tzinfo=dt.timezone.utc)
-              when = min(day, dt.datetime.now(dt.timezone.utc))
-              items.append(
-                  f"<item><title>{escape(title)}</title><guid isPermaLink=\"false\">{stem}</guid>"
-                  f"<pubDate>{email.utils.format_datetime(when)}</pubDate>"
-                  f"<enclosure url=\"{BASE}/episodes/{name}\" length=\"{os.path.getsize(out)}\" type=\"audio/mpeg\"/></item>")
+Efrayim Dov Landau was born on April 5, 1930, in Zgierz, Poland, a town just north of Lodz. Here's the surprise. The man who now stands for classic Litvish learning was born into Hasidic royalty. He is a grandson of the Strikover Rebbe.
 
-          feed = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-              '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>'
-              f'<title>Morning Brief</title><link>{BASE}</link><description>Daily briefing</description>'
-              '<language>en-us</language><itunes:block>Yes</itunes:block><itunes:explicit>false</itunes:explicit>'
-              + "".join(items) + '</channel></rss>')
-          open("site/feed.xml", "w", encoding="utf-8").write(feed)
-          print(f"Feed: {BASE}/feed.xml with {len(items)} episodes")
-          EOF
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5
+When he was about five, the family moved to Eretz Yisroel. That timing matters enormously. Within a few years, Polish Jewry would be destroyed. The family settled in Rechovot, and young Dov learned there before moving on to the Ponovezh yeshiva in Bnei Brak.
 
-        
+Part two: Ponovezh.
 
+Picture Ponovezh in those years. The Holocaust has just wiped out the great yeshivas of Europe, and a handful of people are trying to rebuild that world from almost nothing. Dov Landau is in the middle of it. His teachers included Rav Shmuel Rozovsky and Rav Dovid Povarsky, two of the great givers of shiurim of that generation. The mashgiach, meaning the guide for character and spiritual growth, was Rav Eliyahu Dessler, whose teachings became the book Michtav Me'Eliyahu. One of his study partners was Rav Yaakov Edelstein, later the Rav of Ramat Hasharon.
+
+Part three: the Chazon Ish.
+
+If you remember one thing about Rav Landau, make it this. His main teacher, his rebbi muvhak, is the Chazon Ish, Rav Avraham Yeshaya Karelitz.
+
+The Chazon Ish held no official position. He wasn't a rosh yeshiva or a city rabbi. He lived modestly in Bnei Brak, and through sheer greatness in Torah became the address for the biggest questions of the young state.
+
+What's striking is that Rav Landau reportedly met him fewer than ten times. And the Chazon Ish died in 1953, when Rav Landau was still a bochur. So how does someone become your main teacher that way? Through his writing and his method. Rav Landau absorbed how the Chazon Ish read a sugya: go to the Gemara and the Rishonim, work out what the halaka actually requires in practice, and don't settle for a clever idea that can't survive the text. He has spent the rest of his life building on that.
+
+Part four: Slabodka.
+
+Rav Landau married Adina Sher, a granddaughter of Rav Yitzchak Isaac Sher, the head of the Slabodka yeshiva. It was the Chazon Ish himself who suggested the match.
+
+A word on Slabodka. The original was in Lithuania, built by the Alter of Slabodka, Rav Nosson Tzvi Finkel. Its big idea was gadlus ha'adam, the greatness of the human being: a person is created in God's image and should carry himself that way. The yeshiva paired deep learning with serious work on character. It was later re-established in Bnei Brak.
+
+After his marriage, Rav Landau joined the staff, and he eventually became rosh yeshiva, a role he has held for decades. He leads it together with Rav Moshe Hillel Hirsch.
+
+Part five: what he wrote.
+
+Rav Landau is a serious author. There are the Chiddushei Rabbi Dov Landau, his original insights on many tractates of the Talmud. Chiddushim simply means new ideas in Torah. There are also his Gilyonos, notes taken from what he wrote in the margins of major works: the Rambam, the Ramban, the Rashba, the Ritva, the Shulkan Aruk, the Chazon Ish and more.
+
+Here's a measure of how his peers saw him. Rav Chaim Kanievsky, famous for knowing practically the entire Torah, trusted Rav Landau to review his books before they were published.
+
+Part six: what he's like.
+
+By reputation, he is intense and strict with himself, happiest alone in his room with towering stacks of seforim. But there's another side. He still brings up the customs of Strikov and Vorka, the Hasidic worlds of his childhood, and will quote a Hasidic vort, a short Torah insight. His students include figures from the Hasidic world, such as Rav Shaul Alter and Rav Tzvi Meir Zilberberg. And on Simkas Torah, the man usually bent over a sefer is known to dance through all seven hakafos.
+
+Part seven: a ruling worth knowing.
+
+Here's a recent example of his method. Many wigs are made with human hair from India, some of it cut at Hindu temples. If hair was offered to an idol, a Jew may not benefit from it. So are those sheitels forbidden?
+
+Rav Landau ruled leniently, building on an idea of the Chazon Ish. It connects to a Gemara in Avodah Zarah, page 48. A tree in Sidon was being worshipped, but it turned out the people were really worshipping an image hidden in the pile beneath it. So the tree itself was permitted. The question Rav Landau asked is what, exactly, the worshipper thinks he is serving. This remains a disputed issue, so for practice, ask your own rav.
+
+Part eight: leadership.
+
+In 2023, Rav Gershon Edelstein, the leading figure of this community, passed away. Rav Landau and Rav Hirsch became the heads of the Moetzes Gedolei HaTorah, the Council of Torah Sages that guides the Degel HaTorah party. A man known for staying with his books was now deciding questions of national politics in his nineties.
+
+The biggest has been the draft. Rav Landau takes a very firm line that yeshiva students should not serve in the army, and in 2025 he instructed his party to push for dissolving the Knesset. Supporters see him protecting Torah study, the thing that keeps the Jewish people alive. Critics, including many religious Zionists, argue that the burden of defending the country must be shared, especially in wartime. That argument is one of the deepest in Israel today.
+
+The takeaway.
+
+Born Hasidic, shaped by Litvish giants, devoted to a teacher he barely met. Rav Landau shows that you can have a rebbi through his books, if you learn them closely enough that his way of thinking becomes yours.
+
+Next on this track: his partner in leadership, Rav Moshe Hillel Hirsch, who was born in America.        
