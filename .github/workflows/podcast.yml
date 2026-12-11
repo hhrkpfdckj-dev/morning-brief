@@ -32,7 +32,7 @@ jobs:
 
           owner, repo = os.environ["GITHUB_REPOSITORY"].split("/")
           BASE = f"https://{owner.lower()}.github.io/{repo}"
-          VOICE = "en-US-AndrewNeural"
+          VOICE = "en-US-AndrewMultilingualNeural"
           BACKUP = "en_US-ryan-high"
           os.makedirs("site/episodes", exist_ok=True)
 
