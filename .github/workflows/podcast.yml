@@ -1,4 +1,4 @@
-Gadol: Rav Dov Landau 
+name: Podcast
 on:
   push:
     branches: [main]
